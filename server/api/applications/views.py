@@ -64,6 +64,7 @@ class ApplicationViewSet(viewsets.ModelViewSet):
         application.save(update_fields=["status", "applied_date", "completed_date"])
         return Response(ApplicationSerializer(application).data)
 
+
 class ApplicationStatusViewSet(
     mixins.ListModelMixin,
     mixins.CreateModelMixin,
@@ -79,3 +80,4 @@ class ApplicationStatusViewSet(
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+        

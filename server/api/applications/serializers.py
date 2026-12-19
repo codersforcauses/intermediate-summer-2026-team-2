@@ -28,5 +28,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ("id", "applied_date", "completed_date")
 
+
 class SetApplicationStatusSerializer(serializers.Serializer):
     status_id = serializers.IntegerField(min_value=1)
+    
