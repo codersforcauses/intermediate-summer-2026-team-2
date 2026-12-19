@@ -27,4 +27,3 @@ class Migration(migrations.Migration):
     operations = [
         migrations.RunPython(seed_builtin_statuses, migrations.RunPython.noop),
     ]
-    

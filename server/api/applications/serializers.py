@@ -31,4 +31,3 @@ class ApplicationSerializer(serializers.ModelSerializer):
 
 class SetApplicationStatusSerializer(serializers.Serializer):
     status_id = serializers.IntegerField(min_value=1)
-    
