@@ -3,20 +3,12 @@
 import { ArrowRight, ArrowUpRight, Plus, Search, X } from "lucide-react";
 import { useState } from "react";
 
-// Job data type
-type Job = {
-  id: number;
-  company: string;
-  role: string;
-  location: string;
-  deadline: string;
-  jobUrl: string;
-  notes: string;
-};
+import JobForm, { type Job } from "@/components/jobs/JobForm";
 
 // Generate dates relative to today
 function getDate(offset: number) {
   const date = new Date();
+
   date.setDate(date.getDate() + offset);
 
   const year = date.getFullYear();
@@ -104,7 +96,7 @@ function createMockJobs(): Job[] {
   ];
 }
 
-// Empty form data
+// Empty job data
 const emptyJob: Job = {
   id: 0,
   company: "",
@@ -115,18 +107,38 @@ const emptyJob: Job = {
   notes: "",
 };
 
+// Format deadline
+function formatDate(date: string) {
+  if (!date) return "—";
+
+  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+}
+
 export default function SavedJobsPage() {
-  // State management
+  // ==================== State Management ====================
+
   const [savedJobs, setSavedJobs] = useState<Job[]>(createMockJobs);
+
   const [search, setSearch] = useState("");
+
   const [activeTab, setActiveTab] = useState("all");
+
   const [sort, setSort] = useState("newest");
+
   const [showModal, setShowModal] = useState(false);
+
   const [formData, setFormData] = useState<Job>(emptyJob);
+
   const [message, setMessage] = useState("");
 
-  // Current date
+  // ==================== Date Information ====================
+
   const today = getDate(0);
+
   const nextWeek = getDate(7);
 
   const currentMonth = new Date().toLocaleDateString("en-US", {
@@ -134,25 +146,28 @@ export default function SavedJobsPage() {
     year: "numeric",
   });
 
-  // Closing soon jobs
+  // ==================== Filter Jobs ====================
+
+  // Jobs closing within seven days
   const closingSoonJobs = savedJobs.filter(
     (job) => job.deadline && job.deadline >= today && job.deadline < nextWeek,
   );
 
-  // Today's deadlines
+  // Jobs with today's deadline
   const deadlineToday = savedJobs.filter(
     (job) => job.deadline === today,
   ).length;
 
-  // Filter jobs
+  // Filter jobs by selected tab
   const filteredJobs = activeTab === "closing" ? closingSoonJobs : savedJobs;
 
-  // Search and sort jobs
+  // ==================== Search and Sort ====================
+
   const displayedJobs = filteredJobs
     .filter(
       (job) =>
-        job.company.toLowerCase().includes(search.toLowerCase()) ||
-        job.role.toLowerCase().includes(search.toLowerCase()),
+        job.company.toLowerCase().includes(search.trim().toLowerCase()) ||
+        job.role.toLowerCase().includes(search.trim().toLowerCase()),
     )
     .sort((a, b) => {
       if (sort === "oldest") {
@@ -170,14 +185,16 @@ export default function SavedJobsPage() {
       return b.id - a.id;
     });
 
-  // Open Add Job modal
+  // ==================== Job Actions ====================
+
+  // Open the Add Job modal
   function handleAddJob() {
     setFormData(emptyJob);
     setShowModal(true);
     setMessage("");
   }
 
-  // Open Edit Job modal
+  // Open the Edit Job modal
   function handleEditJob(job: Job) {
     setFormData(job);
     setShowModal(true);
@@ -185,28 +202,23 @@ export default function SavedJobsPage() {
   }
 
   // Save a new or edited job
-  function handleSaveJob(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!formData.company.trim() || !formData.role.trim()) {
-      window.alert("Please enter a company and role.");
-      return;
-    }
-
+  function handleSaveJob(formData: Job) {
     if (formData.id === 0) {
-      const newJob = {
+      const newJob: Job = {
         ...formData,
         id: Date.now(),
       };
 
-      setSavedJobs([newJob, ...savedJobs]);
+      setSavedJobs((previousJobs) => [newJob, ...previousJobs]);
+
       setMessage("Job added successfully.");
+
       setSearch("");
       setActiveTab("all");
       setSort("newest");
     } else {
-      setSavedJobs(
-        savedJobs.map((job) => (job.id === formData.id ? formData : job)),
+      setSavedJobs((previousJobs) =>
+        previousJobs.map((job) => (job.id === formData.id ? formData : job)),
       );
 
       setMessage("Job updated successfully.");
@@ -223,32 +235,23 @@ export default function SavedJobsPage() {
 
     if (!confirmed) return;
 
-    setSavedJobs(savedJobs.filter((job) => job.id !== id));
+    setSavedJobs((previousJobs) => previousJobs.filter((job) => job.id !== id));
+
     setShowModal(false);
+
     setMessage("Job removed successfully.");
   }
 
   // Mark a job as applied (frontend demo)
   function handleMarkApplied(job: Job) {
-    setSavedJobs(savedJobs.filter((item) => item.id !== job.id));
+    setSavedJobs((previousJobs) =>
+      previousJobs.filter((item) => item.id !== job.id),
+    );
 
     setMessage(`${job.company} marked as applied.`);
   }
 
-  // Format date
-  function formatDate(date: string) {
-    if (!date) return "—";
-
-    return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
-      month: "short",
-      day: "2-digit",
-      year: "numeric",
-    });
-  }
-
-  // Reusable input styles
-  const inputStyle =
-    "w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 outline-none focus:border-slate-500";
+  // ==================== Page Layout ====================
 
   return (
     <div
@@ -320,6 +323,8 @@ export default function SavedJobsPage() {
         {/* Search and sorting */}
 
         <div className="flex w-full flex-col gap-4 sm:w-auto sm:flex-row">
+          {/* Search input */}
+
           <div className="relative">
             <Search
               size={16}
@@ -336,6 +341,8 @@ export default function SavedJobsPage() {
             />
           </div>
 
+          {/* Sort dropdown */}
+
           <select
             aria-label="Sort jobs"
             value={sort}
@@ -343,8 +350,11 @@ export default function SavedJobsPage() {
             className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none focus:border-slate-500"
           >
             <option value="newest">Newest first</option>
+
             <option value="oldest">Oldest first</option>
+
             <option value="deadline">Deadline first</option>
+
             <option value="company">Company A–Z</option>
           </select>
         </div>
@@ -357,7 +367,7 @@ export default function SavedJobsPage() {
           role="status"
           className="mt-4 flex items-center justify-between rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700"
         >
-          {message}
+          <span>{message}</span>
 
           <button
             type="button"
@@ -374,19 +384,33 @@ export default function SavedJobsPage() {
       <div className="mt-8 rounded-lg border border-slate-200 bg-white px-4 py-6 md:px-6">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] text-left">
+            {/* Table header */}
+
             <thead>
               <tr className="border-b border-slate-200 text-sm text-slate-500">
-                <th className="py-4 font-normal">Company / role</th>
+                <th scope="col" className="py-4 font-normal">
+                  Company / role
+                </th>
 
-                <th className="py-4 font-normal">Location</th>
+                <th scope="col" className="py-4 font-normal">
+                  Location
+                </th>
 
-                <th className="py-4 font-normal">Deadline</th>
+                <th scope="col" className="py-4 font-normal">
+                  Deadline
+                </th>
 
-                <th className="py-4 font-normal">Job posting</th>
+                <th scope="col" className="py-4 font-normal">
+                  Job posting
+                </th>
 
-                <th className="py-4 font-normal">Actions</th>
+                <th scope="col" className="py-4 font-normal">
+                  Actions
+                </th>
               </tr>
             </thead>
+
+            {/* Table body */}
 
             <tbody>
               {displayedJobs.map((job) => (
@@ -440,7 +464,7 @@ export default function SavedJobsPage() {
                     )}
                   </td>
 
-                  {/* Actions */}
+                  {/* Job actions */}
 
                   <td className="py-3">
                     <div className="flex items-center gap-6">
@@ -508,207 +532,15 @@ export default function SavedJobsPage() {
         </p>
       </div>
 
-      {/* ==================== Add / Edit Job Modal ==================== */}
+      {/* ==================== Shared Job Form ==================== */}
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="job-form-title"
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
-          >
-            <div className="mb-6 flex items-center justify-between">
-              <h2 id="job-form-title" className="text-2xl font-semibold">
-                {formData.id === 0 ? "Add Job" : "Edit Job"}
-              </h2>
-
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setShowModal(false)}
-                className="text-slate-500 hover:text-slate-800"
-              >
-                <X size={22} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveJob} className="space-y-5">
-              <div>
-                <label
-                  htmlFor="company"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Company *
-                </label>
-
-                <input
-                  id="company"
-                  type="text"
-                  required
-                  placeholder="Enter company name"
-                  value={formData.company}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      company: event.target.value,
-                    })
-                  }
-                  className={inputStyle}
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="role"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Role *
-                </label>
-
-                <input
-                  id="role"
-                  type="text"
-                  required
-                  placeholder="Enter job title"
-                  value={formData.role}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      role: event.target.value,
-                    })
-                  }
-                  className={inputStyle}
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="location"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Location
-                </label>
-
-                <input
-                  id="location"
-                  type="text"
-                  placeholder="Perth · Hybrid"
-                  value={formData.location}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      location: event.target.value,
-                    })
-                  }
-                  className={inputStyle}
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="jobUrl"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Job Link
-                </label>
-
-                <input
-                  id="jobUrl"
-                  type="url"
-                  pattern="https?://.*"
-                  placeholder="https://example.com"
-                  value={formData.jobUrl}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      jobUrl: event.target.value,
-                    })
-                  }
-                  className={inputStyle}
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="deadline"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Application Deadline
-                </label>
-
-                <input
-                  id="deadline"
-                  type="date"
-                  value={formData.deadline}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      deadline: event.target.value,
-                    })
-                  }
-                  className={inputStyle}
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="notes"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Notes
-                </label>
-
-                <textarea
-                  id="notes"
-                  rows={3}
-                  placeholder="Add any notes..."
-                  value={formData.notes}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      notes: event.target.value,
-                    })
-                  }
-                  className={inputStyle}
-                />
-              </div>
-
-              {/* Form buttons */}
-
-              <div className="flex items-center justify-between gap-3 pt-2">
-                <div>
-                  {formData.id !== 0 && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteJob(formData.id)}
-                      className="text-sm font-medium text-red-600 hover:underline"
-                    >
-                      Delete
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(false)}
-                    className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="rounded-lg bg-slate-700 px-5 py-2 text-sm font-medium text-white hover:bg-slate-800"
-                  >
-                    Save
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
+        <JobForm
+          job={formData.id === 0 ? undefined : formData}
+          onSave={handleSaveJob}
+          onClose={() => setShowModal(false)}
+          onDelete={handleDeleteJob}
+        />
       )}
     </div>
   );
