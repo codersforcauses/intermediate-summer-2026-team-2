@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent,useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 // Shared job data type
 export type Job = {
