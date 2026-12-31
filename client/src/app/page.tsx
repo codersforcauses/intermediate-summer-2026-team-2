@@ -1,38 +1,65 @@
-"use client";
+import Link from "next/link";
 
-import { Inter as FontSans } from "next/font/google";
-import { useState } from "react";
+import Brand from "../components/Brand";
+import Dashboard from "../components/Dashboard";
 
-import { usePings } from "@/hooks/pings";
-import { cn } from "@/lib/utils";
-
-import { Button } from "../components/ui/button";
-
-const fontSans = FontSans({
-  subsets: ["latin"],
-  variable: "--font-sans",
-});
-
-export default function Home() {
-  const [clicked, setClicked] = useState(false);
-  const { data, isLoading } = usePings({
-    enabled: clicked,
-  });
-
+export default function LandingPage() {
   return (
-    <main
-      className={cn(
-        "flex min-h-screen flex-col items-center gap-4 p-24 font-sans",
-        fontSans.variable,
-      )}
-    >
-      <h1 className="text-3xl text-primary">Test title</h1>
-      <Button onClick={() => setClicked(true)}>
-        {isLoading ? "Loading" : "Ping"}
-      </Button>
-      <p>
-        Response from server: <span>{data as string}</span>
-      </p>
-    </main>
+    <div className="landing">
+      {/* Navigation bar */}
+      <header className="landing-header">
+        <Link href="/" aria-label="ApplyFlow home">
+          <Brand />
+        </Link>
+
+        <Link href="/dashboard" className="secondary-button">
+          Log in
+        </Link>
+      </header>
+
+      <main className="landing-main">
+        {/* Hero section */}
+        <section className="hero">
+          <p className="hero-label">LESS CHAOS. MORE MOMENTUM.</p>
+
+          <h1>Take control of your job search</h1>
+
+          <p className="hero-description">
+            One calm space to save opportunities, track applications and plan
+            your next move.
+          </p>
+
+          <Link href="/dashboard" className="primary-button hero-button">
+            Get Started
+          </Link>
+
+          <p className="hero-note">
+            Your next chapter, thoughtfully organised.
+          </p>
+        </section>
+
+        {/* Dashboard preview */}
+        <section className="preview-card" aria-label="Dashboard preview">
+          <div className="preview-header">
+            <span>YOUR JOB SEARCH, AT A GLANCE</span>
+
+            <span>Everything in its right place</span>
+          </div>
+
+          <div className="preview-window">
+            <Dashboard preview />
+          </div>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="landing-footer">
+        <span className="font-semibold text-slate-800">ApplyFlow</span>
+
+        <p>Save thoughtfully. Apply confidently. Move forward.</p>
+
+        <span>Built around your next step.</span>
+      </footer>
+    </div>
   );
 }

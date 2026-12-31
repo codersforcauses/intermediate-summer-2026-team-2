@@ -1,19 +1,18 @@
-import "@/styles/globals.css";
+import "./globals.css";
 
-import Providers from "@/components/main/providers";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const metadata: Metadata = {
+  title: "ApplyFlow | Job Application Tracker",
+  description:
+    "Save opportunities, track applications and manage your job search.",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>
-        <main>
-          <Providers>{children}</Providers>
-        </main>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
