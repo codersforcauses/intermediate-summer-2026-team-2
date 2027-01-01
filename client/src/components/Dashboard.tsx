@@ -19,8 +19,10 @@ import {
   seedEvents,
   seedJobs,
 } from "../lib/data";
+import ActiveApplicationsList from "./ActiveApplicationsList";
 import Brand from "./Brand";
 import CalendarPanel from "./CalendarPanel";
+import DaysSinceApplied from "./DaysSinceApplied";
 
 interface DashboardProps {
   page?: Page;
@@ -154,7 +156,7 @@ function Sidebar({ page, preview }: { page: Page; preview: boolean }) {
    Job Row
 ---------------------------------- */
 
-function JobRow({ job }: { job: Job }) {
+function JobRow({ job, showDays = false }: { job: Job; showDays?: boolean }) {
   const isSaved = job.status === "Saved";
 
   const isCompleted = boardFor(job.status) === "completed";
@@ -175,7 +177,10 @@ function JobRow({ job }: { job: Job }) {
           {job.company} / {job.title}
         </p>
 
-        <p className="job-meta">{secondaryText}</p>
+        <p className="job-meta">
+          {secondaryText}
+          {showDays && <DaysSinceApplied date={job.applied} />}
+        </p>
       </div>
 
       {/* Saved job actions */}
@@ -328,6 +333,8 @@ export default function Dashboard({
               <CalendarPanel events={seedEvents} preview={preview} />
             </div>
           </>
+        ) : page === "applications" ? (
+          <ActiveApplicationsList />
         ) : (
           /* Placeholder for unfinished pages */
           <section className="panel placeholder-panel">
