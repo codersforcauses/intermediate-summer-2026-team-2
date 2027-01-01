@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "api.healthcheck",
     "api.applications",
+    "api.events",
 ]
 
 MIDDLEWARE = [
