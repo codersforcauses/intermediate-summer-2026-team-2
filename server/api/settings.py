@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "api.healthcheck",
     "api.applications",
+    "api.events",
 ]
 
 MIDDLEWARE = [
@@ -71,6 +72,14 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:3000",
     FRONTEND_URL
 ]
+
+if DEBUG:
+    CORS_ALLOW_CREDENTIALS = True
+
+    CSRF_TRUSTED_ORIGINS = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
 
 ROOT_URLCONF = "api.urls"
 

@@ -21,6 +21,7 @@ import {
 } from "../lib/data";
 import Brand from "./Brand";
 import CalendarPanel from "./CalendarPanel";
+import EventCalendar from "./EventCalendar";
 
 interface DashboardProps {
   page?: Page;
@@ -269,6 +270,22 @@ export default function Dashboard({
     `${offerCount} offers received`,
   ];
 
+  /* ---------------------------------
+     Calendar Page
+  ---------------------------------- */
+
+  if (page === "calendar" && !preview) {
+    return (
+      <div className="dashboard-shell">
+        <Sidebar page={page} preview={preview} />
+
+        <main className="dashboard-content max-[601px]:box-border max-[601px]:w-full">
+          <EventCalendar />
+        </main>
+      </div>
+    );
+  }
+
   const Content = preview ? "div" : "main";
 
   return (
@@ -285,7 +302,7 @@ export default function Dashboard({
 
           {page === "dashboard" && (
             <div className="header-actions">
-              <span className="month-label">NOV 2026</span>
+              {preview && <span className="month-label">NOV 2026</span>}
 
               <button className="primary-button" disabled>
                 <Plus size={16} />
@@ -325,7 +342,13 @@ export default function Dashboard({
                 ))}
               </div>
 
-              <CalendarPanel events={seedEvents} preview={preview} />
+              {/* Keep mock data for the landing page preview */}
+              {/* Load real events on the dashboard */}
+              {preview ? (
+                <CalendarPanel events={seedEvents} preview />
+              ) : (
+                <EventCalendar compact />
+              )}
             </div>
           </>
         ) : (

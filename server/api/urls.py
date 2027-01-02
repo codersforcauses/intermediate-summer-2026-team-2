@@ -22,4 +22,5 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/healthcheck/", include(("api.healthcheck.urls"))),
     path("api/", include(("api.applications.urls"))),
+    path("api/", include("api.events.urls")),
 ]
