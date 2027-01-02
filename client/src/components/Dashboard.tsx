@@ -279,7 +279,7 @@ export default function Dashboard({
       <div className="dashboard-shell">
         <Sidebar page={page} preview={preview} />
 
-        <main className="dashboard-content">
+        <main className="dashboard-content max-[601px]:box-border max-[601px]:w-full">
           <EventCalendar />
         </main>
       </div>

@@ -49,6 +49,8 @@ const eventTypes = [
 const inputStyle =
   "w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-100";
 
+const selectStyle = `${inputStyle} h-12 cursor-pointer`;
+
 const labelStyle = "mb-2 block text-sm font-medium text-slate-700";
 
 // Read the Django CSRF token.
@@ -328,7 +330,7 @@ export default function EventForm({
                 id="event-type"
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value)}
-                className={inputStyle}
+                className={selectStyle}
               >
                 {eventTypes.map((type) => (
                   <option key={type.value} value={type.value}>
@@ -409,7 +411,7 @@ export default function EventForm({
                 id="event-application"
                 value={applicationId}
                 onChange={(e) => setApplicationId(e.target.value)}
-                className={inputStyle}
+                className={selectStyle}
               >
                 <option value="">No linked application</option>
 
