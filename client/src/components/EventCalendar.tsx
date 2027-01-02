@@ -1,27 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import api from "@/lib/api";
 import { dateKey } from "@/lib/data";
 
-type CalendarEvent = {
-  id: number;
-  title: string;
-  event_type: string;
-  date: string;
-  time: string | null;
-  all_day: boolean;
-  application: number | null;
-};
-
-type Application = {
-  id: number;
-  company: string;
-  role: string;
-};
+import EventForm, { type Application, type CalendarEvent } from "./EventForm";
 
 type EventCalendarProps = {
   compact?: boolean;
@@ -33,8 +19,9 @@ const eventLabels: Record<string, string> = {
   interview: "Interview",
   deadline: "Deadline",
   follow_up: "Reminder",
-  reminder: "Reminder",
 };
+
+const calendarChannel = "applyflow-calendar-updates";
 
 // Generate a six-week calendar starting on Monday.
 function generateCalendarDays(date: Date): Date[] {
@@ -64,7 +51,29 @@ function formatTime(time: string | null): string {
   return `${displayHour}:${String(minutes).padStart(2, "0")} ${period}`;
 }
 
+// Convert API dates into local calendar dates.
+function parseLocalDate(value: string): Date {
+  const [year, month, day] = value.split("-").map(Number);
+
+  return new Date(year, month - 1, day);
+}
+
+// Notify other open calendar and dashboard tabs.
+function notifyCalendarUpdate() {
+  if (typeof BroadcastChannel === "undefined") return;
+
+  const channel = new BroadcastChannel(calendarChannel);
+
+  channel.postMessage("events-updated");
+
+  channel.close();
+}
+
 export default function EventCalendar({ compact = false }: EventCalendarProps) {
+  /* ---------------------------------
+     Calendar state
+  ---------------------------------- */
+
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -77,12 +86,30 @@ export default function EventCalendar({ compact = false }: EventCalendarProps) {
 
   const [retry, setRetry] = useState(0);
 
-  // Use the browser's local date.
+  /* ---------------------------------
+     Event form state
+  ---------------------------------- */
+
+  const [showForm, setShowForm] = useState(false);
+
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | undefined>(
+    undefined,
+  );
+
+  const [successMessage, setSuccessMessage] = useState("");
+
+  /* ---------------------------------
+     Initialise calendar
+  ---------------------------------- */
+
   useEffect(() => {
     setSelectedDate(new Date());
   }, []);
 
-  // Fetch events and applications from Django.
+  /* ---------------------------------
+     Load events and applications
+  ---------------------------------- */
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -123,11 +150,125 @@ export default function EventCalendar({ compact = false }: EventCalendarProps) {
     return () => controller.abort();
   }, [retry]);
 
+  /* ---------------------------------
+     Synchronise calendar and dashboard
+  ---------------------------------- */
+
+  useEffect(() => {
+    function refreshCalendar() {
+      setRetry((value) => value + 1);
+    }
+
+    const channel =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel(calendarChannel)
+        : null;
+
+    if (channel) {
+      channel.onmessage = refreshCalendar;
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        refreshCalendar();
+      }
+    }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      channel?.close();
+
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
+
+  /* ---------------------------------
+     Clear success message
+  ---------------------------------- */
+
+  useEffect(() => {
+    if (!successMessage) return;
+
+    const timer = window.setTimeout(() => {
+      setSuccessMessage("");
+    }, 3000);
+
+    return () => window.clearTimeout(timer);
+  }, [successMessage]);
+
+  /* ---------------------------------
+     Event actions
+  ---------------------------------- */
+
+  function openAddForm() {
+    setEditingEvent(undefined);
+    setShowForm(true);
+  }
+
+  function openEditForm(event: CalendarEvent) {
+    setEditingEvent(event);
+    setShowForm(true);
+  }
+
+  function closeForm() {
+    setShowForm(false);
+    setEditingEvent(undefined);
+  }
+
+  function handleSaveEvent(savedEvent: CalendarEvent) {
+    const isEditing = Boolean(editingEvent);
+
+    setEvents((previousEvents) => {
+      const exists = previousEvents.some((event) => event.id === savedEvent.id);
+
+      if (exists) {
+        return previousEvents.map((event) =>
+          event.id === savedEvent.id ? savedEvent : event,
+        );
+      }
+
+      return [...previousEvents, savedEvent];
+    });
+
+    // Move the calendar to the saved event's date.
+    setSelectedDate(parseLocalDate(savedEvent.date));
+
+    setSuccessMessage(
+      isEditing ? "Event updated successfully." : "Event added successfully.",
+    );
+
+    closeForm();
+
+    // Reload server data and update other tabs.
+    setRetry((value) => value + 1);
+
+    notifyCalendarUpdate();
+  }
+
+  function handleDeleteEvent(id: number) {
+    setEvents((previousEvents) =>
+      previousEvents.filter((event) => event.id !== id),
+    );
+
+    setSuccessMessage("Event deleted successfully.");
+
+    closeForm();
+
+    setRetry((value) => value + 1);
+
+    notifyCalendarUpdate();
+  }
+
   if (!selectedDate) {
     return (
       <div className="p-6 text-sm text-slate-500">Loading calendar...</div>
     );
   }
+
+  /* ---------------------------------
+     Calendar calculations
+  ---------------------------------- */
 
   const currentDate = selectedDate;
 
@@ -157,7 +298,10 @@ export default function EventCalendar({ compact = false }: EventCalendarProps) {
     day: "numeric",
   });
 
-  // Group events by date.
+  /* ---------------------------------
+     Group events by date
+  ---------------------------------- */
+
   const eventsByDate = new Map<string, CalendarEvent[]>();
 
   for (const event of events) {
@@ -168,7 +312,6 @@ export default function EventCalendar({ compact = false }: EventCalendarProps) {
     eventsByDate.set(event.date, existing);
   }
 
-  // Display timed events first, followed by all-day events.
   for (const dayEvents of eventsByDate.values()) {
     dayEvents.sort((a, b) => {
       if (a.all_day !== b.all_day) {
@@ -184,6 +327,10 @@ export default function EventCalendar({ compact = false }: EventCalendarProps) {
   const applicationsById = new Map(
     applications.map((application) => [application.id, application]),
   );
+
+  /* ---------------------------------
+     Calendar navigation
+  ---------------------------------- */
 
   function changeMonth(direction: number) {
     setSelectedDate(
@@ -201,7 +348,7 @@ export default function EventCalendar({ compact = false }: EventCalendarProps) {
 
   return (
     <>
-      {/* Page header */}
+      {/* Calendar page header */}
       {!compact && (
         <header className="dashboard-header">
           <div>
@@ -232,6 +379,17 @@ export default function EventCalendar({ compact = false }: EventCalendarProps) {
           compact ? "p-4" : "p-4 md:p-6"
         }`}
       >
+        {/* Success message */}
+        {successMessage && (
+          <div
+            role="status"
+            className="mb-5 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700"
+          >
+            {successMessage}
+          </div>
+        )}
+
+        {/* Error message */}
         {error && (
           <div
             role="alert"
@@ -362,18 +520,21 @@ export default function EventCalendar({ compact = false }: EventCalendarProps) {
                       {day.getDate()}
                     </span>
 
+                    {/* Event indicator */}
                     {dayEvents.length > 0 && (
                       <span className="ml-2 mt-1 block h-1 w-1 shrink-0 rounded-full bg-slate-700" />
                     )}
 
-                    {/* Selected day's event preview */}
+                    {/* Selected event preview */}
                     {!compact && isSelected && firstEvent && (
                       <div className="mt-1 hidden w-full min-w-0 sm:block">
                         <p className="truncate text-xs text-slate-700">
                           {firstEvent.all_day
                             ? "All day"
                             : formatTime(firstEvent.time)}
+
                           {" · "}
+
                           {application?.company ?? firstEvent.title}
                         </p>
 
@@ -446,8 +607,8 @@ export default function EventCalendar({ compact = false }: EventCalendarProps) {
             )}
 
             {/* Event list */}
-            {!loading && !error && (
-              <div className="mt-6 space-y-6">
+            {selectedEvents.length > 0 && (
+              <div className="mt-6 space-y-3">
                 {selectedEvents.map((event) => {
                   const application =
                     event.application !== null
@@ -455,53 +616,83 @@ export default function EventCalendar({ compact = false }: EventCalendarProps) {
                       : undefined;
 
                   return (
-                    <article key={event.id} className="min-w-0 break-words">
-                      <p className="text-xs text-slate-500">
-                        {event.all_day ? "All day" : formatTime(event.time)}
-                      </p>
+                    <button
+                      key={event.id}
+                      type="button"
+                      onClick={() => openEditForm(event)}
+                      aria-label={`Edit ${event.title}`}
+                      className="group block w-full min-w-0 rounded-lg p-3 text-left transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-slate-400"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 break-words">
+                          <p className="text-xs text-slate-500">
+                            {event.all_day ? "All day" : formatTime(event.time)}
+                          </p>
 
-                      <h3 className="mt-2 text-base font-semibold text-slate-800">
-                        {event.title}
-                      </h3>
+                          <h3 className="mt-2 text-base font-semibold text-slate-800">
+                            {event.title}
+                          </h3>
 
-                      {application && (
-                        <p className="mt-1 text-sm text-slate-700">
-                          {application.company}
-                          {" · "}
-                          {application.role}
-                        </p>
-                      )}
+                          {application && (
+                            <p className="mt-1 text-sm text-slate-700">
+                              {application.company}
+                              {" · "}
+                              {application.role}
+                            </p>
+                          )}
 
-                      <p className="mt-2 text-xs text-slate-500">
-                        {eventLabels[event.event_type] ?? event.event_type}
-                      </p>
-                    </article>
+                          <p className="mt-2 text-xs text-slate-500">
+                            {eventLabels[event.event_type] ?? event.event_type}
+                          </p>
+                        </div>
+
+                        <Pencil
+                          size={15}
+                          className="mt-1 shrink-0 text-slate-400 group-hover:text-slate-700"
+                        />
+                      </div>
+                    </button>
                   );
                 })}
               </div>
             )}
 
-            {compact ? (
-              <Link
-                href="/calendar"
-                className="mt-6 inline-block text-sm font-medium text-slate-700 hover:underline"
-              >
-                Open calendar →
-              </Link>
-            ) : (
+            {/* Add event and calendar navigation */}
+            <div className="mt-7 flex flex-wrap items-center gap-4">
               <button
                 type="button"
-                disabled
-                title="Event form coming soon"
-                className="mt-7 flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700"
+                onClick={openAddForm}
+                disabled={loading || Boolean(error)}
+                className="flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus size={15} />
                 Add reminder
               </button>
-            )}
+
+              {compact && (
+                <Link
+                  href="/calendar"
+                  className="text-sm font-medium text-slate-700 hover:underline"
+                >
+                  Open calendar →
+                </Link>
+              )}
+            </div>
           </aside>
         </div>
       </section>
+
+      {/* Shared event form */}
+      {showForm && (
+        <EventForm
+          event={editingEvent}
+          selectedDate={selectedDateKey}
+          applications={applications}
+          onClose={closeForm}
+          onSave={handleSaveEvent}
+          onDelete={handleDeleteEvent}
+        />
+      )}
     </>
   );
 }
